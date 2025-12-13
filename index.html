@@ -72,6 +72,41 @@
   }
   .cta:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(11,92,255,0.12)}
 
+  /* Hamburger */
+  .menu-btn{
+    display:none;
+    flex-direction:column;
+    justify-content:space-between;
+    width:28px;
+    height:22px;
+    background:none;
+    border:none;
+    cursor:pointer;
+    padding:0;
+    z-index:1100;
+  }
+  .menu-btn span{
+    display:block;
+    width:100%;
+    height:3px;
+    background:var(--accent-2);
+    border-radius:2px;
+    transition:0.3s;
+  }
+  .nav-mobile{
+    display:none;
+    flex-direction:column;
+    position:absolute;
+    top:100%;left:0;right:0;
+    background:rgba(255,255,255,0.97);
+    backdrop-filter:blur(8px);
+    padding:12px 0;
+    gap:12px;
+    border-bottom:1px solid rgba(15,23,36,0.06);
+  }
+  .nav-mobile a{padding:10px 20px;color:var(--accent-2);font-weight:500}
+  .nav-mobile a:hover{background:rgba(15,23,36,0.02)}
+
   /* ---------- HERO ---------- */
   header.hero{
     min-height:85vh;
@@ -95,6 +130,7 @@
     box-shadow:var(--shadow);
     border:1px solid rgba(15,23,36,0.04);
     animation: fadeUp .7s ease both;
+    z-index:1;
   }
   .hero-card h2{font-size:2rem;margin:0 0 8px;color:var(--accent)}
   .hero-card p{color:var(--muted);margin-bottom:18px}
@@ -202,11 +238,25 @@
 
   /* Responsive fixes */
   @media (max-width:980px){
-    .hero-inner{grid-template-columns:1fr}
-    .about-grid{grid-template-columns:1fr}
-    .nav-links{display:none}
-    .card{min-width:220px}
+  .hero-inner { grid-template-columns:1fr; gap:20px; }
+  .about-grid { grid-template-columns:1fr; }
+  .nav-links { 
+    display: none; 
+    position: absolute;
+    top: 70px; /* adjust to nav height */
+    right: 20px;
+    background: rgba(255,255,255,0.95);
+    flex-direction: column;
+    width: 200px;
+    padding: 12px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+    z-index: 1001;
   }
+  .nav-links.active { display: flex; }
+  .menu-btn { display: flex; }
+  .card { min-width: 220px; }
+}
   @media (max-width:520px){
     nav{padding:12px}
     .hero-card{padding:20px}
@@ -245,8 +295,20 @@
     <a href="#contact">Contact</a>
     <a class="cta" href="#contact">Book Appointment</a>
   </div>
-</nav>
 
+  <button class="menu-btn" id="menuBtn" aria-label="Menu">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <div class="nav-mobile" id="navMobile">
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#contact">Contact</a>
+    <a class="cta" href="#contact">Book Appointment</a>
+  </div>
+</nav>
 <header id="home" class="hero" aria-labelledby="heroTitle">
   <div class="hero-inner container">
     <div class="hero-card">
@@ -294,6 +356,7 @@
     </div>
   </div>
 </header>
+
 <!-- ABOUT -->
 <section id="about" class="container" aria-labelledby="aboutTitle">
   <h2 id="aboutTitle">About ASSTU</h2>
@@ -328,7 +391,6 @@
     <img src="image/image4.jpg" alt="Design 3">
   </div>
 </section>
-
 <!-- CONTACT / BOOKING -->
 <section id="contact" class="container" aria-labelledby="contactTitle">
   <h2 id="contactTitle">Contact & Book</h2>
@@ -391,6 +453,18 @@
 <script>
 document.getElementById('year').textContent = new Date().getFullYear();
 
+// Hamburger toggle
+const menuBtn = document.querySelector('.menu-btn');
+const navLinks = document.querySelector('.nav-links');
+menuBtn.addEventListener('click', ()=>{
+  navLinks.classList.toggle('active');
+});
+window.addEventListener('resize', ()=>{
+  if(window.innerWidth > 980){
+    navLinks.classList.remove('active');
+  }
+});
+
 // WhatsApp
 function openWhatsApp(phone, text){
   if(!phone || phone === "PHONE_WHATSAPP"){ alert("Please configure WhatsApp number."); return; }
@@ -426,7 +500,7 @@ setInterval(()=>{ index=(index+1)%track.children.length; updateCarousel(); },500
 updateCarousel();
 
 // Booking form & drafts
-const form = document.getElementById('bookingForm'); 
+const form = document.getElementById('bookingForm');
 const SAVES_KEY="asstu_bookings_v1";
 function getSaved(){ try{return JSON.parse(localStorage.getItem(SAVES_KEY)||"[]"); }catch(e){return [];} }
 function setSaved(arr){ localStorage.setItem(SAVES_KEY,JSON.stringify(arr)); renderSaves(); }
@@ -440,13 +514,13 @@ function renderSaves(){ const container=document.getElementById('savedList'); co
   </div>`; container.appendChild(el); }); }
 function loadDraft(i){ const arr=getSaved(); if(!arr[i]) return; Object.keys(arr[i]).forEach(k=>{ if(form[k]) form[k].value=arr[i][k]||"" }); window.scrollTo({top: document.getElementById('contact').offsetTop-60, behavior:'smooth'}); }
 function removeDraft(i){ const arr=getSaved(); arr.splice(i,1); setSaved(arr); }
-function handleBooking(e){ e.preventDefault(); const payload={name:form.fullName.value.trim(), phone:form.phone.value.trim(), service:form.service.value, date:form.date.value, notes:form.notes.value.trim()}; if(!payload.name||!payload.phone){ alert("Please provide your name and phone."); return false; } const arr=getSaved(); arr.unshift({...payload,sentAt:new Date().toISOString()}); setSaved(arr.slice(0,12)); const msg=`ASSTU Booking\nName: ${payload.name}\nPhone: ${payload.phone}\nService: ${payload.service}\nDate: ${payload.date}\nNotes: ${payload.notes}`; if(SITE.WHATSAPP_NUMBER && SITE.WHATSAPP_NUMBER!=="PHONE_WHATSAPP"){ openWhatsApp(SITE.WHATSAPP_NUMBER,msg); }else{ const email=SITE.BUSINESS_EMAIL||"BUSINESS_EMAIL@example.com"; const subject=encodeURIComponent("ASSTU Booking Request — "+payload.name); const body=encodeURIComponent(msg); window.location.href=`mailto:${email}?subject=${subject}&body=${body}`; } alert("Booking has been sent! We will get back to you shortly."); 
+function handleBooking(e){ e.preventDefault(); const payload={name:form.fullName.value.trim(), phone:form.phone.value.trim(), service:form.service.value, date:form.date.value, notes:form.notes.value.trim()}; if(!payload.name||!payload.phone){ alert("Please provide your name and phone."); return false; } const arr=getSaved(); arr.unshift({...payload,sentAt:new Date().toISOString()}); setSaved(arr.slice(0,12)); const msg=`ASSTU Booking\nName: ${payload.name}\nPhone: ${payload.phone}\nService: ${payload.service}\nDate: ${payload.date}\nNotes: ${payload.notes}`; if(SITE.WHATSAPP_NUMBER && SITE.WHATSAPP_NUMBER!=="PHONE_WHATSAPP"){ openWhatsApp(SITE.WHATSAPP_NUMBER,msg); }else{ const email=SITE.BUSINESS_EMAIL||"BUSINESS_EMAIL@example.com"; const subject=encodeURIComponent("ASSTU Booking Request — "+payload.name); const body=encodeURIComponent(msg); window.location.href=`mailto:${email}?subject=${subject}&body=${body}`; } alert("Booking has been sent! We will get back to you shortly.");
 form.reset(); return false; }
 
-function escapeHtml(str){ 
-  return str.replace(/[&<>"']/g, function(m){ 
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; 
-  }); 
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, function(m){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+  });
 }
 
 renderSaves();
